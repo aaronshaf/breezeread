@@ -611,6 +611,13 @@ class Breezeread extends LitElement {
     }
   }
 
+  handleReadingClick(event) {
+    if (this.showInputForm || event.pointerType !== "touch") return;
+    if (!event.target.closest(".line")) {
+      this.handleNext();
+    }
+  }
+
   handleInputTextKeyDown(event) {
     const isShiftEnter = event.shiftKey && event.key === "Enter";
     if (isShiftEnter) {
@@ -634,7 +641,11 @@ class Breezeread extends LitElement {
 
     return html`
       <div class="app">
-        <div class="main" @mousemove="${this.handleMouseMove}">
+        <div
+          class="main"
+          @mousemove="${this.handleMouseMove}"
+          @click="${this.handleReadingClick}"
+        >
           ${this.showInputForm
             ? html`
                 <form class="input-form" @submit="${this.handleSubmit}">
