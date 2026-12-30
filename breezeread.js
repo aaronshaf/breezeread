@@ -2,6 +2,7 @@ import {
   css,
   html,
   LitElement,
+  noChange,
 } from "https://cdn.jsdelivr.net/gh/lit/dist@3/core/lit-core.min.js";
 import {
   prepare as pretextPrepare,
@@ -374,18 +375,23 @@ class Breezeread extends LitElement {
     }
   }
 
+  willUpdate(changedProperties) {
+    // Moving the highlight doesn't change the text or its layout.
+    this._linesChanged =
+      changedProperties.has("input") ||
+      changedProperties.has("lineWordSpacings") ||
+      changedProperties.has("showInputForm");
+  }
+
   updated(changedProperties) {
-    if (changedProperties.has("currentLine")) {
-      const activeElement = this.shadowRoot.querySelector(".active");
+    if (this._linesChanged || changedProperties.has("currentLine")) {
+      const lines = this.shadowRoot.querySelector(".showcased-text")?.children;
+      if (!lines) return;
+      lines[changedProperties.get("currentLine")]?.classList.remove("active");
+      const activeElement = lines[this.currentLine];
       if (activeElement) {
-        const bounding = activeElement.getBoundingClientRect();
-        const isInViewport =
-          bounding.left >= 0 && bounding.right <= window.innerWidth;
-        if (!isInViewport) {
-          requestAnimationFrame(() => {
-            document.body.scrollLeft = activeElement.offsetLeft;
-          });
-        }
+        activeElement.classList.add("active");
+        activeElement.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
     }
   }
@@ -619,18 +625,18 @@ class Breezeread extends LitElement {
   }
 
   render() {
-    const lines = this.input.map((line, index) => {
+    const lines = this._linesChanged ? this.input.map((line, index) => {
       const ws = this.lineWordSpacings?.[index];
       return html`
         <div
-          class="line ${index === this.currentLine ? "active" : ""}"
+          class="line"
           style="${ws != null ? `word-spacing: ${ws.toFixed(2)}px` : ""}"
           @click="${() => line.length && this.selectLine(index)}"
         >
           <span>${line}</span>
         </div>
       `;
-    });
+    }) : noChange;
 
     return html`
       <div class="app">
